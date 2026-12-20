@@ -6,7 +6,7 @@ The staging script produces a runnable x64 folder for local testing. It checks t
 
 - x64 Windows with an interactive desktop session to run the app.
 - innoextract 1.9 on PATH or the path to its executable for `-InnoExtractPath`. [innoextract downloads](https://constexpr.org/innoextract/)
-- The x64 .NET SDK 9.0.321 to build the fork. The original release and fork both use x64 .NET Desktop Runtime 9.0.23, included with that SDK. They are preview builds for testing against the original runtime, which reached end of support. [SDK and Desktop Runtime downloads](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) · [Support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+- The x64 .NET SDK 10.0.405 or a newer patch in its SDK feature band to build the fork. To run a staged fork build, install the x64 .NET Desktop Runtime 10.0 or use the runtime included with that SDK. Keep the Desktop Runtime on its current servicing patch. The picker includes Windows App SDK 2.7.2 in the staged folder. [SDK and Desktop Runtime downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) · [Support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) · [Windows App SDK downloads](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads)
 - Microsoft Visual C++ v14 x64 Redistributable and WebView2 Evergreen Runtime for playback. The packaged WebView2 player and watchdog use .NET Framework 4.7.2 or newer, which Windows 11 includes. [Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) · [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
 
 ## Stage the fork
@@ -30,5 +30,7 @@ Run one wallpaper app at a time. Exit the current Lively or Lively Lite instance
 ```
 
 The official installer name contains `x86`. This stage uses the original x64 app payload, including the original core and picker. It uses the upstream Lively profile.
+
+Use x64 .NET Desktop Runtime 9.0.23 to reproduce the official baseline. This runtime reached end of support and was used for the same-runtime comparison of the official and benchmarked fork builds. The release branch targets .NET 10. A comparison that includes the release build also includes the effects of the .NET and Windows App SDK upgrades. [Archived .NET 9 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) · [Support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 
 For reproducible trials, prepare matching wallpaper files and settings in the two profiles and hold the desktop configuration fixed. See the [benchmark scenarios](../benchmarks/README.md) for measurement steps.

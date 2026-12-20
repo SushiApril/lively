@@ -30,21 +30,31 @@ function Publish-LivelyProject {
 }
 
 function Assert-StageFiles {
-    param([string] $Path)
+    param([string] $Path, [int] $RuntimeMajor)
 
     $requiredFiles = @(
         'Lively.exe'
         'Lively.runtimeconfig.json'
         'Plugins\UI\Lively.UI.WinUI.exe'
+        'Plugins\UI\Lively.UI.WinUI.runtimeconfig.json'
         'Plugins\WebView2\Lively.Player.WebView2.exe'
+        'Plugins\WebView2\Lively.Player.WebView2.exe.config'
         'Plugins\Mpv\mpv.exe'
         'Plugins\Watchdog\Lively.Watchdog.exe'
+        'Plugins\Watchdog\Lively.Watchdog.exe.config'
         'Bundle\themes\0.zip'
         (0..5 | ForEach-Object { "Bundle\wallpapers\$_.zip" })
     )
     foreach ($file in $requiredFiles) {
         if (-not (Test-Path -LiteralPath (Join-Path $Path $file) -PathType Leaf)) {
             throw "Staged package is missing $file."
+        }
+    }
+    foreach ($relativePath in 'Lively.runtimeconfig.json', 'Plugins\UI\Lively.UI.WinUI.runtimeconfig.json') {
+        $runtime = (Get-Content -LiteralPath (Join-Path $Path $relativePath) -Raw | ConvertFrom-Json).runtimeOptions
+        $desktop = @($runtime.frameworks | Where-Object name -eq 'Microsoft.WindowsDesktop.App')
+        if ($runtime.tfm -ne "net$RuntimeMajor.0" -or $desktop.Count -ne 1 -or $desktop[0].version -notlike "$RuntimeMajor.*") {
+            throw "Staged $relativePath does not target .NET Desktop Runtime $RuntimeMajor."
         }
     }
 }
@@ -92,7 +102,7 @@ try {
         throw "innoextract failed with exit code $LASTEXITCODE."
     }
     $upstreamApp = Join-Path $upstream 'app'
-    Assert-StageFiles -Path $upstreamApp
+    Assert-StageFiles -Path $upstreamApp -RuntimeMajor 9
 
     $application = $upstreamApp
     if (-not $Baseline) {
@@ -114,7 +124,7 @@ try {
         Publish-LivelyProject -Project (Join-Path $sourceRoot 'Lively.UI.WinUI\Lively.UI.WinUI.csproj') `
             -Destination (Join-Path $plugins 'UI') -ProjectProperties @('-p:Platform=x64', '-p:IsMsixRelease=false')
 
-        Assert-StageFiles -Path $application
+        Assert-StageFiles -Path $application -RuntimeMajor 10
     }
 
     $application = (Resolve-Path -LiteralPath $application).ProviderPath
