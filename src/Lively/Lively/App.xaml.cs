@@ -58,6 +58,8 @@ namespace Lively
 
         public App()
         {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
             // Commandline args, first element is application path.
             var commandArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
             try
