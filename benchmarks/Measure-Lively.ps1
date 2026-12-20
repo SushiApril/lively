@@ -4,7 +4,7 @@ param(
     [ValidateRange(0, 600)] [int] $WarmupSeconds = 30,
     [ValidateRange(5, 3600)] [int] $DurationSeconds = 60,
     [ValidateRange(1, 30)] [int] $IntervalSeconds = 2,
-    [string] $OutputDirectory = (Join-Path $PSScriptRoot 'results'),
+    [string] $OutputDirectory,
     [int] $RootProcessId = 0,
     [switch] $SkipGpu,
     [switch] $SelfTest
@@ -111,12 +111,13 @@ if ($SelfTest) {
 }
 
 if ($Label -notmatch '^[a-zA-Z0-9_.-]+$') { throw 'Label must contain only letters, digits, dots, dashes or underscores.' }
+if (!$OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot 'results' }
 $initial = @(Get-CimInstance -ClassName Win32_Process)
-$roots = if ($RootProcessId) {
-    @($initial | Where-Object { $_.ProcessId -eq $RootProcessId })
+$roots = @(if ($RootProcessId) {
+    $initial | Where-Object { $_.ProcessId -eq $RootProcessId }
 } else {
-    @($initial | Where-Object { $_.Name -ieq 'Lively.exe' })
-}
+    $initial | Where-Object { $_.Name -ieq 'Lively.exe' }
+})
 if ($roots.Count -ne 1) { throw "Expected exactly one Lively core process; found $($roots.Count). Start Lively in your interactive session or supply -RootProcessId." }
 $root = $roots[0]
 $rootKey = Get-ProcessIdentity $root
