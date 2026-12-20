@@ -4,6 +4,7 @@ Lively Lite is a Windows fork of Lively Wallpaper focused on reducing the backgr
 
 - [Build and run Lively Lite](packaging/README.md)
 - [Benchmark procedure](benchmarks/README.md)
+- [Desktop smoke test](benchmarks/Desktop-smoke-test.md)
 - [Upstream Lively Wallpaper](https://github.com/lively-community/lively)
 
 Lively Lite uses its own settings and library. Run one wallpaper app at a time because both builds control the Windows desktop. The original project information and GPLv3 license follow.

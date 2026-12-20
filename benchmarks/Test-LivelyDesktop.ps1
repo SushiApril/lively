@@ -48,6 +48,19 @@ public static class LivelySmokeDesktop
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern bool GetUserObjectInformationW(IntPtr handle, int index, out int value, int size, out int needed);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    public static int ForegroundProcessId()
+    {
+        uint processId;
+        GetWindowThreadProcessId(GetForegroundWindow(), out processId);
+        return (int)processId;
+    }
+
     public static bool HasInput()
     {
         const int UOI_IO = 6;
@@ -59,7 +72,8 @@ public static class LivelySmokeDesktop
 }
 '@
 }
-if (![LivelySmokeDesktop]::HasInput()) {
+$foreground = Get-Process -Id ([LivelySmokeDesktop]::ForegroundProcessId()) -ErrorAction SilentlyContinue
+if (![LivelySmokeDesktop]::HasInput() -or !$foreground -or $foreground.ProcessName -in 'LockApp', 'LogonUI') {
     throw 'The current desktop is not receiving input. Unlock Windows before running the smoke test.'
 }
 if (Get-Process -Name Lively,Lively.UI.WinUI -ErrorAction SilentlyContinue | Where-Object SessionId -eq $sessionId) {
