@@ -41,6 +41,7 @@ namespace Lively
     {
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly NamedPipeServer grpcServer;
+        private int quitStarted;
         private int updateNotifyAmt = 1;
         private static Mutex mutex;
 
@@ -118,8 +119,15 @@ namespace Lively
                 Services.GetRequiredService<AppInitializer>().Run();
                 // Set application language.
                 Services.GetRequiredService<IResourceService>().SetCulture(userSettings.Settings.Language);
-                Services.GetRequiredService<WndProcMsgWindow>().Show();
-                Services.GetRequiredService<RawInputMsgWindow>().Show();
+                var messageWindow = Services.GetRequiredService<WndProcMsgWindow>();
+                var rawInputWindow = Services.GetRequiredService<RawInputMsgWindow>();
+                Exit += (_, _) =>
+                {
+                    rawInputWindow.Stop();
+                    messageWindow.DestroyHandle();
+                };
+                messageWindow.Start();
+                rawInputWindow.Start();
                 Services.GetRequiredService<IPlayback>().Start();
                 Services.GetRequiredService<ISystray>();
             }
@@ -135,12 +143,16 @@ namespace Lively
             {
                 if (args.Message == (uint)NativeMethods.WM.ENDSESSION)
                 {
-                    QuitApp();
+                    if (args.WParam != IntPtr.Zero)
+                    {
+                        args.Handled = true;
+                        QuitApp();
+                    }
                 }
                 else if (args.Message == (uint)NativeMethods.WM.QUERYENDSESSION)
                 {
                     // ENDSESSION_CLOSEAPP
-                    if (args.LParam != IntPtr.Zero && args.LParam == (IntPtr)0x00000001)
+                    if ((args.LParam.ToInt64() & 0x00000001) != 0)
                     {
                         ReleaseMutex();
                         //The app is being queried if it can close for an update.
@@ -151,6 +163,7 @@ namespace Lively
                             (int)NativeMethods.RestartFlags.RESTART_NO_REBOOT);
 
                         args.Result = (IntPtr)1;
+                        args.Handled = true;
                     }
                 }
             };
@@ -206,7 +219,6 @@ namespace Lively
             this.SessionEnding += (s, e) => {
                 if (e.ReasonSessionEnding == ReasonSessionEnding.Shutdown || e.ReasonSessionEnding == ReasonSessionEnding.Logoff)
                 {
-                    e.Cancel = true;
                     QuitApp();
                 }
             };
@@ -372,14 +384,34 @@ namespace Lively
 
         public static void QuitApp()
         {
+            if (Current is not App app || Interlocked.Exchange(ref app.quitStarted, 1) != 0)
+                return;
+
             try
             {
-                ((ServiceProvider)App.Services)?.Dispose();
+                ((ServiceProvider)app._serviceProvider)?.Dispose();
             }
-            catch (InvalidOperationException) { /* not initialised */ }
-            ((App)Current).grpcServer?.Dispose();
-            // Shutdown needs to be called from dispatcher.
-            Application.Current.Dispatcher.Invoke(Application.Current.Shutdown);
+            finally
+            {
+                try
+                {
+                    app.grpcServer?.Dispose();
+                }
+                finally
+                {
+                    // The Exit handler destroys the native windows on their owning thread.
+                    if (app.Dispatcher.CheckAccess())
+                        app.Shutdown();
+                    else if (!app.Dispatcher.HasShutdownStarted)
+                    {
+                        try
+                        {
+                            app.Dispatcher.Invoke(app.Shutdown);
+                        }
+                        catch (OperationCanceledException) when (app.Dispatcher.HasShutdownStarted) { }
+                    }
+                }
+            }
         }
     }
 }

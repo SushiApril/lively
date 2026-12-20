@@ -1,9 +1,7 @@
 ﻿using Linearstar.Windows.RawInput;
 using Lively.Common.Helpers.Pinvoke;
-using Lively.Models.Enums;
 using System;
-using System.Windows;
-using System.Windows.Interop;
+using System.Windows.Forms;
 
 namespace Lively.Views.WindowMsg
 {
@@ -11,72 +9,70 @@ namespace Lively.Views.WindowMsg
     /// DirectX rawinput hook.
     /// Ref: https://docs.microsoft.com/en-us/windows/win32/inputdev/raw-input
     /// </summary>
-    public partial class RawInputMsgWindow : Window
+    public sealed class RawInputMsgWindow : NativeWindow
     {
-        public InputForwardMode InputMode { get; private set; }
+        private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+        private bool mouseRegistered;
+        private bool keyboardRegistered;
+
         //public events
         public event EventHandler<MouseRawArgs> MouseMoveRaw;
         public event EventHandler<MouseClickRawArgs> MouseDownRaw;
         public event EventHandler<MouseClickRawArgs> MouseUpRaw;
         public event EventHandler<KeyboardClickRawArgs> KeyboardClickRaw;
 
-        public RawInputMsgWindow()
+        public void Start()
         {
-            InitializeComponent();
-
-            this.InputMode = InputForwardMode.mousekeyboard;
-        }
-
-        private void Window_SourceInitialized(object sender, EventArgs e)
-        {
-            var windowInteropHelper = new WindowInteropHelper(this);
-            var hwnd = windowInteropHelper.Handle;
-
-            switch (InputMode)
+            CreateHandle(new CreateParams { Caption = "Lively WndProc (Input)" });
+            try
             {
-                case InputForwardMode.off:
-                    this.Close();
-                    break;
-                case InputForwardMode.mouse:
-                    //ExInputSink flag makes it work even when not in foreground and async..
-                    RawInputDevice.RegisterDevice(HidUsageAndPage.Mouse,
-                        RawInputDeviceFlags.ExInputSink, hwnd);
-                    break;
-                case InputForwardMode.mousekeyboard:
-                    RawInputDevice.RegisterDevice(HidUsageAndPage.Mouse,
-                        RawInputDeviceFlags.ExInputSink, hwnd);
-                    RawInputDevice.RegisterDevice(HidUsageAndPage.Keyboard,
-                        RawInputDeviceFlags.ExInputSink, hwnd);
-                    break;
+                // Screensavers listen for both devices even when wallpaper forwarding is disabled.
+                RawInputDevice.RegisterDevice(HidUsageAndPage.Mouse, RawInputDeviceFlags.ExInputSink, Handle);
+                mouseRegistered = true;
+                RawInputDevice.RegisterDevice(HidUsageAndPage.Keyboard, RawInputDeviceFlags.ExInputSink, Handle);
+                keyboardRegistered = true;
             }
-
-            HwndSource source = HwndSource.FromHwnd(hwnd);
-            source.AddHook(Hook);
-        }
-
-        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
-        {
-            switch (InputMode)
+            catch
             {
-                case InputForwardMode.off:
-                    break;
-                case InputForwardMode.mouse:
-                    RawInputDevice.UnregisterDevice(HidUsageAndPage.Mouse);
-                    break;
-                case InputForwardMode.mousekeyboard:
-                    RawInputDevice.UnregisterDevice(HidUsageAndPage.Mouse);
-                    RawInputDevice.UnregisterDevice(HidUsageAndPage.Keyboard);
-                    break;
+                Stop();
+                throw;
             }
         }
 
-        protected IntPtr Hook(IntPtr hwnd, int msg, IntPtr wparam, IntPtr lparam, ref bool handled)
+        public void Stop()
+        {
+            if (keyboardRegistered)
+            {
+                UnregisterDevice(HidUsageAndPage.Keyboard);
+                keyboardRegistered = false;
+            }
+            if (mouseRegistered)
+            {
+                UnregisterDevice(HidUsageAndPage.Mouse);
+                mouseRegistered = false;
+            }
+            DestroyHandle();
+        }
+
+        private static void UnregisterDevice(HidUsageAndPage device)
+        {
+            try
+            {
+                RawInputDevice.UnregisterDevice(device);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Failed to unregister raw input device.");
+            }
+        }
+
+        protected override void WndProc(ref Message message)
         {
             // You can read inputs by processing the WM_INPUT message.
-            if (msg == (int)NativeMethods.WM.INPUT)
+            if (message.Msg == (int)NativeMethods.WM.INPUT)
             {
                 // Create an RawInputData from the handle stored in lParam.
-                var data = RawInputData.FromHandle(lparam);
+                var data = RawInputData.FromHandle(message.LParam);
 
                 //You can identify the source device using Header.DeviceHandle or just Device.
                 //var sourceDeviceHandle = data.Header.DeviceHandle;
@@ -162,7 +158,8 @@ namespace Lively.Views.WindowMsg
                         break;
                 }
             }
-            return IntPtr.Zero;
+            // Let DefWindowProc perform the system's raw input cleanup.
+            base.WndProc(ref message);
         }
     }
 
