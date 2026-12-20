@@ -1,3 +1,12 @@
+# Lively Lite
+
+Lively Lite is a Windows fork of Lively Wallpaper focused on reducing the background cost of animated wallpapers. It keeps the WinUI library, bundled wallpapers, MPV video playback, WebView2 interactive wallpapers, automatic pause, and wallpaper restoration.
+
+- [Build and run Lively Lite](packaging/README.md)
+- [Benchmark procedure](benchmarks/README.md)
+- [Upstream Lively Wallpaper](https://github.com/lively-community/lively)
+
+Lively Lite uses its own settings and library. Run one wallpaper app at a time because both builds control the Windows desktop. The original project information and GPLv3 license follow.
 
 <p align="center">
   <img alt="Files Logo" src="resources/figma_promo_16x9.jpg" width="450" />
