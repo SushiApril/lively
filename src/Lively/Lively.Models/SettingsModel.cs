@@ -6,6 +6,8 @@ namespace Lively.Models
 {
     public class SettingsModel
     {
+        public const string AppName = "Lively Lite";
+
         public string AppVersion { get; set; }
         public string AppPreviousVersion { get; set; }
         public string Language { get; set; }
@@ -150,7 +152,7 @@ namespace Lively.Models
             ScreensaverLockWaitTimeout = 5;
             AppVersion = System.Reflection.Assembly.GetEntryAssembly().GetName().Version.ToString();
             AppPreviousVersion = string.Empty;
-            Startup = true;
+            Startup = false;
             IsFirstRun = true;
             ControlPanelOpened = false;
             AppFocusPause = AppRules.ignore;
@@ -187,7 +189,7 @@ namespace Lively.Models
             TileSize = 1;
             DisplayIdentification = DisplayIdentificationMode.deviceId;
             UIMode = LivelyGUIState.normal;
-            WallpaperDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lively Wallpaper", "Library");
+            WallpaperDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName, "Library");
             WallpaperDirMoveExistingWallpaperNewDir = true;
             SysTrayIcon = true;
             WebDebugPort = string.Empty;

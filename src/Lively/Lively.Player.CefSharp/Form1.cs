@@ -337,7 +337,7 @@ namespace Lively.Player.CefSharp
                 CommandLineArgsDisabled = true,
                 // Required >120.1.80, otherwise crash when multiple instance.
                 // Ref: https://github.com/cefsharp/CefSharp/issues/4668
-                RootCachePath = Path.Combine(Path.GetTempPath(), "Lively Wallpaper", "CEF", Path.GetRandomFileName())
+                RootCachePath = Path.Combine(Path.GetTempPath(), "Lively Lite", "CEF", Path.GetRandomFileName())
             };
             //ref: https://magpcss.org/ceforum/apidocs3/projects/(default)/_cef_browser_settings_t.html#universal_access_from_file_urls
             //settings.CefCommandLineArgs.Add("allow-universal-access-from-files", "1"); //UNSAFE, Testing Only!
@@ -346,7 +346,7 @@ namespace Lively.Player.CefSharp
             //auto-play video without it being muted (default cef behaviour is overriden.)
             settings.CefCommandLineArgs.Add("autoplay-policy", "no-user-gesture-required");
             settings.LogFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Lively Wallpaper", "Cef", "logfile.txt");
+                "Lively Lite", "Cef", "logfile.txt");
 
             if (!string.IsNullOrWhiteSpace(startArgs.DebugPort) && int.TryParse(startArgs.DebugPort, out int value))
                 settings.RemoteDebuggingPort = value;

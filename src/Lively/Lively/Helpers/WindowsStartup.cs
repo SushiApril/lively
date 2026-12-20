@@ -1,5 +1,5 @@
-﻿using Lively.Common.Helpers;
-using System;
+﻿using Lively.Common;
+using Lively.Common.Helpers;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -27,22 +27,22 @@ namespace Lively.Helpers
         }
 
         /// <summary>
-        /// Adds startup entry in registry under application name "livelywpf", current user ONLY. (Does not require admin rights).
+        /// Manages the Lively Lite startup entry for the current user.
         /// </summary>
         /// <param name="isStartWithWindows">Add or delete entry.</param>
         private static void SetStartupRegistry(bool isStartWithWindows = false)
         {
             Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
-            Assembly curAssembly = Assembly.GetExecutingAssembly();
+            var appName = Constants.ApplicationType.Name;
             try
             {
                 if (isStartWithWindows)
                 {
-                    key.SetValue(curAssembly.GetName().Name, "\"" + Path.ChangeExtension(curAssembly.Location, ".exe") + "\"");
+                    key.SetValue(appName, "\"" + Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, ".exe") + "\"");
                 }
                 else
                 {
-                    key.DeleteValue(curAssembly.GetName().Name, false);
+                    key.DeleteValue(appName, false);
                 }
             }
             finally
