@@ -125,7 +125,7 @@ namespace Lively
                 };
                 messageWindow.Start();
                 rawInputWindow.Start();
-                Services.GetRequiredService<IPlayback>().Start();
+                Services.GetRequiredService<IPlayback>().Start(Services.GetRequiredService<IDesktopCore>().Wallpapers);
                 Services.GetRequiredService<ISystray>();
             }
             catch (Exception ex)

@@ -1,13 +1,15 @@
 ﻿using Lively.Models;
 using Lively.Models.Enums;
 using System;
+using System.Collections.Generic;
 
 namespace Lively.Core.Suspend
 {
     public interface IPlayback : IDisposable
     {
-        void Start();
+        void Start(IReadOnlyCollection<IWallpaper> wallpapers);
         void Stop();
+        void RefreshWallpaperMonitoring();
         IDisposable DeferPlayback();
 
         PlaybackPolicy WallpaperPlaybackPolicy { get; set; }

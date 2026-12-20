@@ -35,6 +35,8 @@ namespace Lively.Core.Suspend
         public event EventHandler<WallpaperControlEventArgs> WallpaperControlChanged;
 
         private readonly DispatcherTimer dispatcherTimer;
+        private IReadOnlyCollection<IWallpaper> wallpapers;
+        private int playbackDeferrals;
         private bool isLockScreen, isRemoteSession;
         private bool disposedValue;
 
@@ -102,18 +104,50 @@ namespace Lively.Core.Suspend
             }
         }
 
-        public void Start()
+        public void Start(IReadOnlyCollection<IWallpaper> wallpapers)
         {
-            dispatcherTimer.Start();
+            dispatcherTimer.Dispatcher.VerifyAccess();
+            this.wallpapers = wallpapers;
+            RefreshWallpaperMonitoring();
         }
 
         public void Stop()
         {
-            dispatcherTimer.Stop();
+            if (dispatcherTimer.Dispatcher.CheckAccess())
+            {
+                wallpapers = null;
+                dispatcherTimer.Stop();
+            }
+            else if (!dispatcherTimer.Dispatcher.HasShutdownStarted)
+            {
+                try
+                {
+                    dispatcherTimer.Dispatcher.Invoke(Stop);
+                }
+                catch (OperationCanceledException) when (dispatcherTimer.Dispatcher.HasShutdownStarted) { }
+            }
         }
+
+        public void RefreshWallpaperMonitoring()
+        {
+            // Wallpaper operations can complete on the named-pipe service threads.
+            if (!dispatcherTimer.Dispatcher.CheckAccess())
+            {
+                _ = dispatcherTimer.Dispatcher.BeginInvoke(new Action(RefreshWallpaperMonitoring));
+                return;
+            }
+
+            if (HasPlaybackTargets && playbackDeferrals == 0)
+                dispatcherTimer.Start();
+            else
+                dispatcherTimer.Stop();
+        }
+
+        private bool HasPlaybackTargets => wallpapers?.Count > 0;
 
         public IDisposable DeferPlayback()
         {
+            dispatcherTimer.Dispatcher.VerifyAccess();
             return new PlaybackDeferrer(this);
         }
 
@@ -121,6 +155,12 @@ namespace Lively.Core.Suspend
         {
             try
             {
+                if (!HasPlaybackTargets)
+                {
+                    dispatcherTimer.Stop();
+                    return;
+                }
+
                 if (IsPauseDueToSystemState()) {
                     PauseWallpapers();
                 }
@@ -480,7 +520,7 @@ namespace Lively.Core.Suspend
                 if (disposing)
                 {
                     // dispose managed state (managed objects)
-                    dispatcherTimer.Stop();
+                    Stop();
                     SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
                 }
 

@@ -306,7 +306,7 @@ namespace Lively.Core
                                 if (currentWallpaper.Pid is int pid)
                                     watchdog.Add(pid);
 
-                                wallpapers.Add(currentWallpaper);
+                                AddWallpaper(currentWallpaper);
                             }
                             break;
                         case WallpaperArrangement.span:
@@ -327,7 +327,7 @@ namespace Lively.Core
                                 if (currentWallpaper.Pid is int pid)
                                     watchdog.Add(pid);
 
-                                wallpapers.Add(currentWallpaper);
+                                AddWallpaper(currentWallpaper);
                             }
                             break;
                         case WallpaperArrangement.duplicate:
@@ -350,7 +350,7 @@ namespace Lively.Core
                                     if (currentWallpaper.Pid is int pid)
                                         watchdog.Add(pid);
 
-                                    wallpapers.Add(currentWallpaper);
+                                    AddWallpaper(currentWallpaper);
                                 }
 
                                 // Synchronizing position and audio
@@ -400,6 +400,12 @@ namespace Lively.Core
             {
                 semaphoreSlimWallpaperLoadingLock.Release();
             }
+        }
+
+        private void AddWallpaper(IWallpaper wallpaper)
+        {
+            wallpapers.Add(wallpaper);
+            playback.RefreshWallpaperMonitoring();
         }
 
         private async void Wallpaper_Loaded(object sender, EventArgs e)
@@ -614,6 +620,7 @@ namespace Lively.Core
 
         private void SetupDesktop_WallpaperChanged(object sender, EventArgs e)
         {
+            playback.RefreshWallpaperMonitoring();
             SaveWallpaperLayout();
         }
 
