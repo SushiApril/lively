@@ -90,7 +90,6 @@ namespace Lively.UI.Shared.ViewModels
 
             i18n.SetCulture(userSettings.Settings.Language);
             _ = SetAppTheme(userSettings.Settings.ApplicationThemeBackground);
-            _ = GalleryInit();
 
             if (!desktopCore.IsCoreInitialized)
                 ShowError(new WorkerWException(i18n.GetString("LivelyExceptionWorkerWSetupFail")));
@@ -516,22 +515,6 @@ namespace Lively.UI.Shared.ViewModels
                         AppThemeBackground = null;
                     }
                     break;
-            }
-        }
-
-        private async Task GalleryInit()
-        {
-            try
-            {
-                await galleryClient.InitializeAsync();
-            }
-            catch (UnauthorizedAccessException ex1)
-            {
-                Logger.Info($"Skipping login: {ex1?.Message}");
-            }
-            catch (Exception ex2)
-            {
-                Logger.Error($"Failed to login: {ex2}");
             }
         }
 

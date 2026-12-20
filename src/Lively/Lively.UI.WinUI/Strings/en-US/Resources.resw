@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1294,5 +1294,44 @@ If still not working, close &amp; start Lively again/restart windows.
   </data>
   <data name="SwitchReleaseBranchStable.Header" xml:space="preserve">
     <value>Switch to Stable release</value>
+  </data>
+  <data name="GalleryOfficialCatalog.Header" xml:space="preserve">
+    <value>Official catalog</value>
+  </data>
+  <data name="GalleryCatalogBack.Content" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="GalleryOpenInBrowser.Content" xml:space="preserve">
+    <value>Open catalog in browser</value>
+  </data>
+  <data name="GalleryCatalogError.Title" xml:space="preserve">
+    <value>The catalog could not load</value>
+  </data>
+  <data name="GalleryCatalogError.Message" xml:space="preserve">
+    <value>Open the catalog in your browser or choose a downloadable project.</value>
+  </data>
+  <data name="GalleryDownloadableProjects.Header" xml:space="preserve">
+    <value>Downloadable projects</value>
+  </data>
+  <data name="GalleryMoreProjects.Content" xml:space="preserve">
+    <value>More projects from the Lively community</value>
+  </data>
+  <data name="GalleryImportProject.Content" xml:space="preserve">
+    <value>Add to Library</value>
+  </data>
+  <data name="GalleryProjectSource.Content" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="GalleryAlreadyImported" xml:space="preserve">
+    <value>{0} is already in your Library.</value>
+  </data>
+  <data name="GalleryImportProgress" xml:space="preserve">
+    <value>Downloading {0}…</value>
+  </data>
+  <data name="GalleryImportSucceeded" xml:space="preserve">
+    <value>Added {0} to your Library.</value>
+  </data>
+  <data name="GalleryImportFailed" xml:space="preserve">
+    <value>Could not add {0}. Try again or open its source page.</value>
   </data>
 </root>
