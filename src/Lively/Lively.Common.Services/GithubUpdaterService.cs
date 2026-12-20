@@ -4,16 +4,11 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using Timer = System.Timers.Timer;
 
 namespace Lively.Common.Services
 {
     public sealed class GithubUpdaterService : IAppUpdaterService
     {
-        //in milliseconds
-        private readonly int fetchDelayError = 30 * 60 * 1000; //30min
-        private readonly int fetchDelayRepeat = 12 * 60 * 60 * 1000; //12hr
-        private readonly Timer retryTimer = new Timer();
         private static Architecture ProcessArch => RuntimeInformation.ProcessArchitecture;
 
         //public
@@ -26,43 +21,7 @@ namespace Lively.Common.Services
 
         public event EventHandler<AppUpdaterEventArgs> UpdateChecked;
 
-        public GithubUpdaterService()
-        {
-            retryTimer.Elapsed += RetryTimer_Elapsed;
-            //giving the retry delay is not reliable since it will reset if system sleeps/suspends.
-            retryTimer.Interval = 5 * 60 * 1000;
-
-            Debug.WriteLine("App Update checking is disabled in DEBUG mode.");
-        }
-
-        /// <summary>
-        /// Check for updates periodically.
-        /// </summary>
-        public void Start()
-        {
-            retryTimer.Start();
-        }
-
-        /// <summary>
-        /// Stops periodic updates check.
-        /// </summary>
-        public void Stop()
-        {
-            if (retryTimer.Enabled)
-            {
-                retryTimer.Stop();
-            }
-        }
-
-        private void RetryTimer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
-        {
-            if ((DateTime.Now - LastCheckTime).TotalMilliseconds > (Status != AppUpdateStatus.error ? fetchDelayRepeat : fetchDelayError))
-            {
-                _ = CheckUpdate(0);
-            }
-        }
-
-        public async Task<AppUpdateStatus> CheckUpdate(int fetchDelay)
+        public async Task<AppUpdateStatus> CheckUpdate()
         {
             // msix already has built-in updater Or skip on debugging.
             if (PackageUtil.IsRunningAsPackaged || BuildInfoUtil.IsDebugBuild())
@@ -70,7 +29,6 @@ namespace Lively.Common.Services
 
             try
             {
-                await Task.Delay(fetchDelay);
                 var (SetupUri, SetupFileName, SetupVersion) = await GetLatestRelease(Constants.ApplicationType.IsTestBuild);
                 int verCompare = GithubUtil.CompareAssemblyVersion(SetupVersion);
                 if (verCompare > 0)
@@ -110,24 +68,19 @@ namespace Lively.Common.Services
 
         public async Task<(Uri Url, string FileName, Version AppVersion)> GetLatestRelease(bool isBeta)
         {
-            var userName = "rocksdanister";
-            var repositoryName = isBeta ? "lively-beta" : "lively";
-            var gitRelease = await GithubUtil.GetLatestRelease(userName, repositoryName);
+            if (isBeta)
+                throw new NotSupportedException("Lively Lite has no beta update channel.");
+
+            var gitRelease = await GithubUtil.GetLatestRelease("SushiApril", "lively");
             Version version = GithubUtil.GetVersion(gitRelease);
 
             // Get latest installer file
             var arch = GetArchSetupString(ProcessArch);
-            // Format: lively_setup_ARCH_full_vXXXX.exe, XXXX - 4 digit version no and ARCH - x86, arm64
             var (fileName, url) = GithubUtil.GetAssetUrl(gitRelease, $"lively_setup_{arch}_full");
-            if (fileName == null && ProcessArch == Architecture.X64)
-            {
-                // Fallback, old updater has hardcoded arch value so for backward compatibility initially x64 setup will be named x86.
-                // In the future make an x86 installer that downloads x64 installer and installs.
-                // Lively v2.1 onwards only x64 version is available.
-                (fileName, url) = GithubUtil.GetAssetUrl(gitRelease, $"lively_setup_x86_full");
-            }
+            if (url is null)
+                throw new InvalidOperationException("No Lively Lite installer is available for this architecture.");
 
-            return (url is null ? null : new Uri(url), fileName, version);
+            return (new Uri(url), fileName, version);
         }
 
         private static string GetArchSetupString(Architecture arch)

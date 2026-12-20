@@ -29,7 +29,7 @@ namespace Lively.RPC
 
         public override async Task<Empty> CheckUpdate(Empty _, ServerCallContext context)
         {
-            await updater.CheckUpdate(0);
+            await updater.CheckUpdate();
             return await Task.FromResult(new Empty());
         }
 

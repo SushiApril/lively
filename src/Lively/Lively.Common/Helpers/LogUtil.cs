@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -37,14 +38,14 @@ namespace Lively.Common.Helpers
         }
 
         /// <summary>
-        /// Get hardware information
+        /// Get the application version, architecture, and host OS without querying WMI.
         /// </summary>
-        public static string GetHardwareInfo()
+        public static string GetStartupInfo()
         {
             var arch = Environment.Is64BitProcess ? "x64" : "x86";
             var container = PackageUtil.IsRunningAsPackaged ? "desktop-bridge" : "desktop-native";
             return $"\nLively v{Assembly.GetEntryAssembly().GetName().Version} {arch} {container} {CultureInfo.CurrentUICulture.Name}" +
-                $"\n{SystemInfo.GetOSInfo()}\n{SystemInfo.GetCpuInfo()}\n{SystemInfo.GetGpuInfo()}\n";
+                $"\nOS: {Environment.OSVersion.Version}\n";
         }
 
         /// <summary>
@@ -101,6 +102,12 @@ namespace Lively.Common.Helpers
                     Files = files
                 }
             });
+
+            using var archive = ZipFile.Open(savePath, ZipArchiveMode.Update);
+            using var hardwareInfo = new StreamWriter(archive.CreateEntry("Hardware.txt").Open());
+            hardwareInfo.WriteLine(SystemInfo.GetOSInfo());
+            hardwareInfo.WriteLine(SystemInfo.GetCpuInfo());
+            hardwareInfo.WriteLine(SystemInfo.GetGpuInfo());
         }
     }
 }

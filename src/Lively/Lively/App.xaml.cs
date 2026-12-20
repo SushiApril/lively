@@ -17,7 +17,6 @@ using Lively.Grpc.Common.Proto.Display;
 using Lively.Grpc.Common.Proto.Update;
 using Lively.Helpers;
 using Lively.Models.Enums;
-using Lively.Models.Services;
 using Lively.RPC;
 using Lively.Services;
 using Lively.ViewModels;
@@ -29,7 +28,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Threading;
 using static Lively.Common.CommandlineArgs;
 
 namespace Lively
@@ -42,7 +40,6 @@ namespace Lively
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly NamedPipeServer grpcServer;
         private int quitStarted;
-        private int updateNotifyAmt = 1;
         private static Mutex mutex;
 
         private readonly IServiceProvider _serviceProvider;
@@ -106,7 +103,7 @@ namespace Lively
             }
 
             SetupUnhandledExceptionLogging();
-            Logger.Info(LogUtil.GetHardwareInfo());
+            Logger.Info(LogUtil.GetStartupInfo());
 
             //App() -> OnStartup() -> App.Startup event.
             _serviceProvider = ConfigureServices();
@@ -222,11 +219,6 @@ namespace Lively
                     QuitApp();
                 }
             };
-
-            var appUpdater = Services.GetRequiredService<IAppUpdaterService>();
-            appUpdater.UpdateChecked += AppUpdateChecked;
-            _ = appUpdater.CheckUpdate(30 * 1000);
-            appUpdater.Start();
         }
 
         private IServiceProvider ConfigureServices()
@@ -327,25 +319,6 @@ namespace Lively
             }
             Logger.Info($"Theme changed: {theme}");
             currentTheme = theme;
-        }
-
-        private void AppUpdateChecked(object sender, AppUpdaterEventArgs e)
-        {
-            _ = Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, new ThreadStart(delegate
-            {
-                Logger.Info($"AppUpdate status: {e.UpdateStatus}");
-                if (e.UpdateStatus != AppUpdateStatus.available || updateNotifyAmt <= 0)
-                    return;
-
-                updateNotifyAmt--;
-                // If interface is visible then skip (shown in-app instead.)
-                if (!Services.GetRequiredService<IRunnerService>().IsVisibleUI)
-                {
-                    Services.GetRequiredService<ISystray>().ShowBalloonNotification(4000,
-                        "Lively Wallpaper",
-                        Lively.Properties.Resources.TextUpdateAvailable);
-                }
-            }));
         }
 
         private void SetupUnhandledExceptionLogging()

@@ -14,9 +14,7 @@ namespace Lively.Common.Services
 
         event EventHandler<AppUpdaterEventArgs> UpdateChecked;
 
-        Task<AppUpdateStatus> CheckUpdate(int fetchDelay);
+        Task<AppUpdateStatus> CheckUpdate();
         Task<(Uri Url, string FileName, Version AppVersion)> GetLatestRelease(bool isBeta);
-        void Start();
-        void Stop();
     }
 }
