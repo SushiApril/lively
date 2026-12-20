@@ -62,9 +62,10 @@ namespace Lively.UI.WinUI
                 Process.GetCurrentProcess().Kill();
             }
 
-            this.InitializeComponent();
             _serviceProvider = ConfigureServices();
             var userSettings = Services.GetRequiredService<IUserSettingsClient>();
+            Services.GetRequiredService<IResourceService>().SetCulture(userSettings.Settings.Language);
+            this.InitializeComponent();
             SetAppTheme(userSettings.Settings.ApplicationTheme);
             //Services.GetRequiredService<SettingsViewModel>().AppThemeChanged += (s, e) => SetAppTheme(e);
 
