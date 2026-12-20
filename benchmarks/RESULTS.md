@@ -13,9 +13,15 @@ On one Windows 11 x64 laptop, the Lite core used **55% less private memory** and
 | CPU utilization | 0% | 0% |
 | Peak GPU engine utilization | 0% | 0% |
 
-Each value is the median of three trial medians. Each trial used a 30-second warm-up and a 60-second sample. All samples contained only the core process. Private bytes measure committed private memory. The working set counts resident pages, including shared pages. CPU and engine utilization were at the sampler's resolution in this scenario.
+Each value is the median of three trial medians. Each trial used a 30-second warm-up and a 60-second sample. All samples contained only the core process. Private bytes measure committed private memory. The working set counts resident pages, including shared pages. The sampler reported 0% CPU and GPU engine utilization in this scenario.
 
 The official payload was extracted from the upstream v2.2.1.0 installer, which contains an x64 app and corresponds to source revision 6860a4093fc50058c4815908658a4391c4449935. The measured Lite build was 29f21c7. Both used x64 .NET Desktop Runtime 9.0.23 on Windows build 26300 with one 2560 × 1440 display at 165 Hz, AC power, and the same power plan. The Lite build defers hardware diagnostics and update checks, uses native message windows, and stops playback polling when there is no wallpaper.
+
+## Staged .NET 10 build
+
+The runnable x64 build used **35.04 MiB of private bytes** and **118.28 MiB of working set** in three more locked-idle trials under the same scenario. This build corresponds to application source at c001d86 and ran on .NET Desktop Runtime 10.0.16 with Windows App SDK 2.7.2. Its results include the runtime changes. The matched .NET 9 runs above provide the same-runtime comparison.
+
+A clean start unpacked all 12 stock wallpapers and opened the picker. The staged application's process checks verified normal picker exit with the wallpaper still running, WebView2 startup, restart restoration, switching to hardware-decoded MPV, lock-screen pause, and player exit when closing the wallpaper. The installer payload assets were retained, including the original wallpaper licenses.
 
 ## Original release on the unlocked desktop
 
