@@ -9,7 +9,7 @@ powershell -NoProfile -File .\benchmarks\Test-LivelyDesktop.ps1 `
 
 The script selects the bundled Fluids wallpaper and finds the WebView2 host and browser processes. It requests a normal picker close and checks that the core and the same wallpaper player stay alive. It then shuts the core down and relaunches it without selection arguments, checks for a newly restored WebView2 player and the saved Fluids layout, and verifies that MPV opens the supplied video or a byte-identical library copy.
 
-Use `-UseExistingTestProfile` only for a dedicated Lite test profile. The test changes that profile's selected wallpaper, may add a video to its library, and leaves its settings and test files in place. It requests normal app shutdown at the end and does not terminate an existing unrelated instance.
+With a fresh Windows account, the test creates initial Lite settings with startup and onboarding disabled. Use `-UseExistingTestProfile` only for a dedicated Lite test profile that has completed onboarding. The test changes that profile's selected wallpaper, may add a video to its library, and leaves its settings and test files in place. It requests normal app shutdown at the end and does not terminate an existing unrelated instance.
 
 ## Visual and interactive checks
 

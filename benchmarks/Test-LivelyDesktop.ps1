@@ -32,6 +32,36 @@ $sessionId = (Get-Process -Id $PID).SessionId
 if ($sessionId -eq 0 -or !(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object SessionId -eq $sessionId)) {
     throw 'Run the test from an unlocked Explorer desktop.'
 }
+if (!('LivelySmokeDesktop' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class LivelySmokeDesktop
+{
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetThreadDesktop(uint threadId);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern bool GetUserObjectInformationW(IntPtr handle, int index, out int value, int size, out int needed);
+
+    public static bool HasInput()
+    {
+        const int UOI_IO = 6;
+        IntPtr desktop = GetThreadDesktop(GetCurrentThreadId());
+        int value, needed;
+        return desktop != IntPtr.Zero &&
+               GetUserObjectInformationW(desktop, UOI_IO, out value, sizeof(int), out needed) && value != 0;
+    }
+}
+'@
+}
+if (![LivelySmokeDesktop]::HasInput()) {
+    throw 'The current desktop is not receiving input. Unlock Windows before running the smoke test.'
+}
 if (Get-Process -Name Lively,Lively.UI.WinUI -ErrorAction SilentlyContinue | Where-Object SessionId -eq $sessionId) {
     throw 'Exit any existing Lively or Lively Lite process before starting the smoke test.'
 }
@@ -47,6 +77,17 @@ if (Test-Path -LiteralPath $profileDirectory) {
     if ($settings.Startup -or $settings.DesktopAutoWallpaper) {
         throw 'Turn off Start with Windows and the static desktop wallpaper underlay in the dedicated test profile.'
     }
+    if ($settings.IsFirstRun) {
+        throw 'Complete first-run onboarding in the dedicated test profile and close Lively Lite before running the test.'
+    }
+} else {
+    $null = [IO.Directory]::CreateDirectory($profileDirectory)
+    # An older compatible version triggers bundle extraction without the first-run picker prompt.
+    $settingsFile = [IO.File]::Open($settingsPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+    try {
+        $settingsJson = [Text.Encoding]::UTF8.GetBytes('{"Startup":false,"IsFirstRun":false,"AppVersion":"2.2.0.0"}')
+        $settingsFile.Write($settingsJson, 0, $settingsJson.Length)
+    } finally { $settingsFile.Dispose() }
 }
 
 function Wait-SmokeResult {
