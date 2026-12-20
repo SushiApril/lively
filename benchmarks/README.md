@@ -2,6 +2,8 @@
 
 Upstream release: **v2.2.1.0**, commit `6860a4093fc50058c4815908658a4391c4449935`.
 
+See the [measured results](RESULTS.md) for the locked-idle comparison and the original release scenarios.
+
 The fork preserves the original wallpaper library, selection, and playback, including bundled interactive wallpapers. The benchmark compares the full process tree so that the core, wallpaper engines, and picker costs are visible.
 
 ## Run the unmodified release first
